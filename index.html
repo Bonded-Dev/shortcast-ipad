@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="ShortCast" />
 <meta name="theme-color" content="#060912" />
-<meta name="robots" content="noindex" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'" />
 <link rel="apple-touch-icon" href="icon.png" />
 <link rel="icon" href="icon.png" />
 <title>ShortCast</title>
@@ -100,9 +102,23 @@ h1 { font-size:24px; margin:0; letter-spacing:-.02em; }
 <div class="sheet" id="sheet"></div>
 <script>
 (() => {
-  const ID = location.hash.slice(1).trim();
+  const [ID, SECRET] = location.hash.slice(1).trim().split('.');
   const USER = location.hostname.split('.')[0];
-  const KEY = 'sc-ipad-' + ID;
+  const KEY = 'sc-ipad2-' + ID;
+  // the data is encrypted on the PC; the key is only in this link (after #, never sent anywhere)
+  let cryptoKey = null;
+  const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  async function unseal(text) {
+    const box = JSON.parse(text);
+    if (box.v !== 2) throw new Error('old');
+    if (!cryptoKey) cryptoKey = await crypto.subtle.importKey('raw', b64(SECRET), 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(box.iv) }, cryptoKey, b64(box.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  const SAFE_HOSTS = /^(www\.)?(tiktok\.com|instagram\.com|youtube\.com|youtu\.be|studio\.youtube\.com)$/i;
+  const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && SAFE_HOSTS.test(x.hostname) ? x.href : ''; } catch { return ''; } };
+  const safeImg = (t) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t || '') ? t : '';
+  let etag = '';
   const NAMES = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube' };
   const LETTER = { tiktok: '♪', instagram: '◎', youtube: '▶' };
   const COLOR = { tiktok: 'var(--tiktok)', instagram: 'var(--ig)', youtube: 'var(--yt)' };
@@ -145,28 +161,35 @@ h1 { font-size:24px; margin:0; letter-spacing:-.02em; }
     return ['', p.status];
   }
 
+  const PK = ['tiktok', 'instagram', 'youtube'];
+  function clean(d) { (d.posts || []).forEach((p) => { p.thumb = safeImg(p.thumb); p.platforms = (p.platforms || []).filter((k) => PK.includes(k)); (p.results || []).forEach((r) => { r.url = safeUrl(r.url); }); }); return d; }
+  let loading = false;
   async function load() {
-    if (!ID) { S.err = 'nolink'; render(); return; }
+    if (!/^[0-9a-f]{20,40}$/i.test(ID || '') || !/^[A-Za-z0-9_-]{43}$/.test(SECRET || '')) { S.err = 'nolink'; render(); return; }
+    if (loading) return; loading = true;
     try {
-      let r = await fetch('https://api.github.com/gists/' + ID, { cache: 'no-store' });
-      let text;
-      if (r.ok) { const g = await r.json(); const f = g.files['shortcast.json']; text = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content; }
+      // "If-None-Match": when nothing changed GitHub answers 304 with no data, which doesn't use up the rate limit
+      let r = await fetch('https://api.github.com/gists/' + ID, { cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : {} });
+      let text = null;
+      if (r.status === 304) { S.err = ''; }
+      else if (r.ok) { etag = r.headers.get('ETag') || ''; const g = await r.json(); const f = g.files['shortcast.json']; text = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content; }
       else if (r.status === 403 || r.status === 429) { r = await fetch(`https://gist.githubusercontent.com/${USER}/${ID}/raw/shortcast.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); }
       else throw new Error(r.status === 404 ? 'notfound' : 'HTTP ' + r.status);
-      S.data = JSON.parse(text); S.err = '';
-      try { localStorage.setItem(KEY, text); } catch {}
+      if (text != null) { S.data = clean(await unseal(text)); S.err = ''; try { localStorage.setItem(KEY, text); } catch {} } // stored encrypted
     } catch (e) {
-      S.err = e.message;
-      if (!S.data) { try { const c = localStorage.getItem(KEY); if (c) S.data = JSON.parse(c); } catch {} }
+      S.err = e.name === 'OperationError' || e.message === 'old' ? 'badkey' : e.message;
+      if (!S.data && S.err !== 'badkey') { try { const c = localStorage.getItem(KEY); if (c) S.data = clean(await unseal(c)); } catch {} }
     }
+    loading = false;
     render();
   }
 
   function render() {
     const app = $('#app');
     if (S.err === 'nolink') { app.innerHTML = '<div class="big-msg"><h2>Link incomplete</h2>Open the full link from ShortCast → Settings → iPad view (or scan its QR code).</div>'; return; }
+    if (S.err === 'badkey') { app.innerHTML = '<div class="big-msg"><h2>Link out of date</h2>Get the new link from ShortCast → Settings → iPad view (scan the QR code again).</div>'; return; }
     if (!S.data) { app.innerHTML = `<div class="big-msg"><h2>${S.err === 'notfound' ? 'Not found' : 'Can\'t load'}</h2>${S.err === 'notfound' ? 'This link doesn\'t work anymore. Get the new one from ShortCast → Settings → iPad view.' : 'Check your internet and pull to refresh.'}</div>`; return; }
-    const d = S.data; document.body.dataset.theme = d.theme || 'cyber';
+    const d = S.data; document.body.dataset.theme = ['cyber', 'sunset', 'toxic', 'blaze', 'ice'].includes(d.theme) ? d.theme : 'cyber';
     const posts = d.posts || [];
     if (!S.month) { const t = new Date(); S.month = new Date(t.getFullYear(), t.getMonth(), 1); }
     const seenMin = (Date.now() - new Date(d.pcSeen)) / 60000;
@@ -256,8 +279,7 @@ h1 { font-size:24px; margin:0; letter-spacing:-.02em; }
   window.addEventListener('hashchange', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 120000);
-  try { const c = localStorage.getItem(KEY); if (c) { S.data = JSON.parse(c); render(); } } catch {}
-  load();
+  (async () => { try { const c = localStorage.getItem(KEY); if (c && SECRET) { S.data = clean(await unseal(c)); render(); } } catch {} load(); })();
 })();
 </script>
 </body>
