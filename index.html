@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ShortCast" />
+<meta name="theme-color" content="#060912" />
+<meta name="robots" content="noindex" />
+<link rel="apple-touch-icon" href="icon.png" />
+<link rel="icon" href="icon.png" />
+<title>ShortCast</title>
+<style>
+:root { --bg:#060912; --bg2:#0b1020; --panel:rgba(255,255,255,.04); --panel2:rgba(255,255,255,.07); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --text:#f4f4f8; --muted:#8d8da3; --dim:#5c5c70; --a1:#22d3ee; --a2:#6366f1; --a3:#c084fc; --ok:#3ee08f; --warn:#ffc14d; --bad:#ff5a6a;
+  --tiktok:#fe2c55; --ig:#e1306c; --yt:#ff2238; --spring:cubic-bezier(.2,.9,.25,1.15); --ease:cubic-bezier(.2,.8,.2,1); color-scheme:dark; }
+body[data-theme="sunset"] { --a1:#7c5cff; --a2:#ff4d9d; --a3:#ffb347; --bg:#07070c; --bg2:#0d0d15; }
+body[data-theme="toxic"]  { --a1:#a3e635; --a2:#22c55e; --a3:#2dd4bf; --bg:#060a07; --bg2:#0b120d; }
+body[data-theme="blaze"]  { --a1:#ff3b5c; --a2:#ff7a18; --a3:#ffd23f; --bg:#0b0708; --bg2:#140c0d; }
+body[data-theme="ice"]    { --a1:#7dd3fc; --a2:#c4b5fd; --a3:#f0f9ff; --bg:#07090d; --bg2:#0d1118; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+body { background: radial-gradient(900px 500px at 10% -10%, color-mix(in srgb, var(--a2) 22%, transparent), transparent 60%), radial-gradient(700px 500px at 100% 0%, color-mix(in srgb, var(--a1) 16%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
+.wrap { max-width:1100px; margin:0 auto; padding: calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 20px); }
+header { display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+.logo { width:40px; height:40px; border-radius:12px; }
+h1 { font-size:24px; margin:0; letter-spacing:-.02em; }
+.pill { margin-left:auto; display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:var(--panel); border:1px solid var(--line); font-size:13px; font-weight:600; color:var(--muted); }
+.pill i { width:8px; height:8px; border-radius:50%; background:var(--dim); }
+.pill.on i { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.pill.off i { background:var(--warn); }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+.stat { padding:14px 16px; border-radius:18px; background:var(--panel); border:1px solid var(--line); }
+.stat b { display:block; font-size:26px; letter-spacing:-.02em; }
+.stat span { color:var(--muted); font-size:12.5px; font-weight:600; }
+.tabs { display:flex; gap:6px; padding:5px; border-radius:16px; background:var(--panel); border:1px solid var(--line); margin-bottom:16px; width:max-content; }
+.tabs button { all:unset; padding:9px 18px; border-radius:12px; font-weight:650; font-size:14px; color:var(--muted); cursor:pointer; transition:background .25s, color .25s; }
+.tabs button.on { background:var(--panel2); color:var(--text); box-shadow: inset 0 0 0 1px var(--line2); }
+.cal-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.cal-head h2 { margin:0; font-size:22px; letter-spacing:-.02em; text-transform:capitalize; }
+.nav { all:unset; width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--panel); border:1px solid var(--line); cursor:pointer; font-size:18px; }
+.today-btn { all:unset; padding:8px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); font-weight:650; font-size:13px; cursor:pointer; }
+.grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; }
+.dow { text-align:center; color:var(--dim); font-size:12px; font-weight:700; padding:4px 0; text-transform:uppercase; }
+.day { min-height:96px; padding:7px; border-radius:14px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; gap:4px; cursor:pointer; transition:transform .3s var(--spring), border-color .2s; overflow:hidden; }
+.day:active { transform:scale(.96); }
+.day.out { opacity:.35; }
+.day.today { border-color: color-mix(in srgb, var(--a1) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--a1) 40%, transparent) inset; }
+.day .n { font-size:13px; font-weight:700; color:var(--muted); }
+.day.today .n { color:var(--a1); }
+.chip { display:flex; align-items:center; gap:5px; padding:3px 5px; border-radius:8px; background:var(--panel2); font-size:11px; font-weight:650; overflow:hidden; white-space:nowrap; }
+.chip img { width:16px; height:22px; object-fit:cover; border-radius:4px; flex:none; }
+.chip .d { width:6px; height:6px; border-radius:50%; flex:none; }
+.more { font-size:11px; color:var(--muted); font-weight:650; padding-left:3px; }
+.list { display:flex; flex-direction:column; gap:10px; }
+.row { display:flex; align-items:center; gap:14px; padding:12px; border-radius:18px; background:var(--panel); border:1px solid var(--line); cursor:pointer; transition:transform .3s var(--spring); }
+.row:active { transform:scale(.98); }
+.row .th { width:48px; height:68px; border-radius:10px; background:var(--panel2) center/cover; flex:none; }
+.row .t { font-weight:700; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row .w { color:var(--muted); font-size:13px; margin-top:2px; }
+.row .mid { flex:1; min-width:0; }
+.plats { display:flex; gap:4px; margin-top:6px; }
+.pi { width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:10px; font-weight:800; color:#fff; flex:none; }
+.pi.tiktok { background:#111; box-shadow: inset 0 0 0 1px #333; } .pi.instagram { background:linear-gradient(45deg,#feda75,#d62976,#962fbf,#4f5bd5); } .pi.youtube { background:var(--yt); }
+.st { padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--panel2); color:var(--muted); white-space:nowrap; }
+.st.ok { color:var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.st.bad { color:var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.st.wait { color:var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.st.sched { color:var(--a1); background: color-mix(in srgb, var(--a1) 12%, transparent); }
+.sec-t { margin:22px 2px 10px; color:var(--muted); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.empty { padding:40px 20px; text-align:center; color:var(--muted); border-radius:18px; border:1px dashed var(--line2); }
+.scrim { position:fixed; inset:0; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .3s; z-index:10; }
+.scrim.open { opacity:1; pointer-events:auto; }
+.sheet { position:fixed; left:50%; bottom:0; width:min(640px, 100%); max-height:88vh; overflow:auto; transform:translate(-50%, 105%); transition:transform .45s var(--ease); z-index:11; background:var(--bg2); border:1px solid var(--line2); border-bottom:none; border-radius:26px 26px 0 0; padding:10px 20px calc(env(safe-area-inset-bottom) + 24px); }
+.sheet.open { transform:translate(-50%, 0); }
+.grab { width:44px; height:5px; border-radius:3px; background:var(--line2); margin:0 auto 14px; }
+.hero { display:flex; gap:16px; align-items:flex-start; }
+.hero .th { width:90px; height:128px; border-radius:14px; background:var(--panel2) center/cover; flex:none; }
+.hero h3 { margin:6px 0 4px; font-size:19px; }
+.plat-row { display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:var(--panel); border:1px solid var(--line); margin-top:8px; }
+.plat-row .nm { font-weight:700; flex:1; }
+.plat-row a { color:var(--a1); font-weight:650; font-size:13px; text-decoration:none; }
+.err { color:var(--bad); font-size:13px; margin:6px 2px 0; }
+.text { white-space:pre-wrap; color:#d6d6e2; font-size:14px; }
+.tags { display:flex; flex-wrap:wrap; gap:6px; }
+.tag { padding:4px 10px; border-radius:999px; background:var(--panel2); font-size:13px; font-weight:600; }
+.note { color:var(--muted); font-size:12.5px; margin-top:4px; }
+.fade { animation: fade .45s var(--ease) both; }
+@keyframes fade { from { opacity:0; transform:translateY(8px); } }
+.big-msg { margin:12vh auto; max-width:440px; text-align:center; color:var(--muted); }
+.big-msg h2 { color:var(--text); }
+@media (max-width:700px) { .day { min-height:64px; padding:5px; } .chip span { display:none; } .stats { grid-template-columns:repeat(3,1fr); } .stat b { font-size:20px; } }
+</style>
+</head>
+<body data-theme="cyber">
+<div class="wrap" id="app"><div class="big-msg">Loading…</div></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<script>
+(() => {
+  const ID = location.hash.slice(1).trim();
+  const USER = location.hostname.split('.')[0];
+  const KEY = 'sc-ipad-' + ID;
+  const NAMES = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube' };
+  const LETTER = { tiktok: '♪', instagram: '◎', youtube: '▶' };
+  const COLOR = { tiktok: 'var(--tiktok)', instagram: 'var(--ig)', youtube: 'var(--yt)' };
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = { data: null, view: 'calendar', month: null, err: '', first: true };
+  const fmtTime = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const fmtDay = (d) => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  function rel(d) { const t = new Date(); const y = new Date(t); y.setDate(t.getDate() - 1); const m = new Date(t); m.setDate(t.getDate() + 1);
+    return sameDay(d, t) ? 'Today' : sameDay(d, m) ? 'Tomorrow' : sameDay(d, y) ? 'Yesterday' : fmtDay(d); }
+  function ago(iso) { const s = (Date.now() - new Date(iso)) / 1000; if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
+  const postDate = (p) => new Date(p.scheduledAt || p.publishedAt || p.createdAt);
+  const pi = (k) => `<span class="pi ${k}">${LETTER[k] || '?'}</span>`;
+
+  // what each platform is doing, seen from the iPad
+  function platState(p, k) {
+    const r = (p.results || []).find((x) => x.platform === k);
+    const future = p.scheduledAt && new Date(p.scheduledAt) > new Date();
+    if (r && r.self) return ['ok', future ? 'Done by you ✓' : 'Done by you — should be live ✓'];
+    if (r && r.ok && r.native) return future ? ['sched', `Scheduled on ${NAMES[k]} ✓`] : ['ok', 'Should be live ✓'];
+    if (r && r.ok) return ['ok', 'Live ✓'];
+    if (r && r.done && !r.ok) return ['bad', 'Failed'];
+    if (p.status === 'processing' || p.status === 'uploading') return ['wait', 'Posting…'];
+    if (p.status === 'failed') return ['bad', 'Failed'];
+    if (p.status === 'cancelled') return ['', 'Cancelled'];
+    if (p.status === 'scheduled') return future ? ['', 'ShortCast posts it (PC on)'] : ['wait', 'Waiting for PC'];
+    return ['', p.status];
+  }
+  function postState(p) {
+    if (p.status === 'published') return ['ok', 'Posted'];
+    if (p.status === 'partial') return ['wait', 'Partly posted'];
+    if (p.status === 'failed') return ['bad', 'Failed'];
+    if (p.status === 'processing' || p.status === 'uploading') return ['wait', 'Posting…'];
+    if (p.status === 'scheduled') {
+      if (new Date(p.scheduledAt) > new Date()) return ['sched', 'Scheduled'];
+      const st = p.platforms.map((k) => platState(p, k)[0]);
+      return st.every((x) => x === 'ok') ? ['ok', 'Should be live'] : ['wait', 'Waiting for PC'];
+    }
+    return ['', p.status];
+  }
+
+  async function load() {
+    if (!ID) { S.err = 'nolink'; render(); return; }
+    try {
+      let r = await fetch('https://api.github.com/gists/' + ID, { cache: 'no-store' });
+      let text;
+      if (r.ok) { const g = await r.json(); const f = g.files['shortcast.json']; text = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content; }
+      else if (r.status === 403 || r.status === 429) { r = await fetch(`https://gist.githubusercontent.com/${USER}/${ID}/raw/shortcast.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); }
+      else throw new Error(r.status === 404 ? 'notfound' : 'HTTP ' + r.status);
+      S.data = JSON.parse(text); S.err = '';
+      try { localStorage.setItem(KEY, text); } catch {}
+    } catch (e) {
+      S.err = e.message;
+      if (!S.data) { try { const c = localStorage.getItem(KEY); if (c) S.data = JSON.parse(c); } catch {} }
+    }
+    render();
+  }
+
+  function render() {
+    const app = $('#app');
+    if (S.err === 'nolink') { app.innerHTML = '<div class="big-msg"><h2>Link incomplete</h2>Open the full link from ShortCast → Settings → iPad view (or scan its QR code).</div>'; return; }
+    if (!S.data) { app.innerHTML = `<div class="big-msg"><h2>${S.err === 'notfound' ? 'Not found' : 'Can\'t load'}</h2>${S.err === 'notfound' ? 'This link doesn\'t work anymore. Get the new one from ShortCast → Settings → iPad view.' : 'Check your internet and pull to refresh.'}</div>`; return; }
+    const d = S.data; document.body.dataset.theme = d.theme || 'cyber';
+    const posts = d.posts || [];
+    if (!S.month) { const t = new Date(); S.month = new Date(t.getFullYear(), t.getMonth(), 1); }
+    const seenMin = (Date.now() - new Date(d.pcSeen)) / 60000;
+    const pcOn = seenMin < 20;
+    const now = new Date();
+    const upcoming = posts.filter((p) => p.status === 'scheduled' && new Date(p.scheduledAt) > now);
+    const month = posts.filter((p) => ['published', 'partial'].includes(p.status) || postState(p)[1] === 'Should be live').filter((p) => { const x = postDate(p); return x.getMonth() === now.getMonth() && x.getFullYear() === now.getFullYear(); });
+    const attention = posts.filter((p) => ['failed', 'partial'].includes(p.status) || postState(p)[1] === 'Waiting for PC');
+    app.innerHTML = `
+      <header class="${S.first ? 'fade' : ''}"><img class="logo" src="icon.png" alt="" /><h1>ShortCast</h1>
+        <div class="pill ${pcOn ? 'on' : 'off'}"><i></i>${pcOn ? 'PC on · synced ' + ago(d.pcSeen) : 'PC off · last seen ' + ago(d.pcSeen)}${S.err ? ' · offline copy' : ''}</div></header>
+      <div class="stats ${S.first ? 'fade' : ''}">
+        <div class="stat"><b>${upcoming.length}</b><span>Scheduled</span></div>
+        <div class="stat"><b>${month.length}</b><span>Posted this month</span></div>
+        <div class="stat"><b style="color:${attention.length ? 'var(--warn)' : 'inherit'}">${attention.length}</b><span>Need a look</span></div>
+      </div>
+      <div class="tabs">${[['calendar', 'Calendar'], ['upcoming', 'Upcoming'], ['posted', 'Posted']].map(([k, n]) => `<button data-v="${k}" class="${S.view === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div id="body"></div>`;
+    const body = $('#body');
+    if (S.view === 'calendar') body.innerHTML = calendar(posts);
+    else if (S.view === 'upcoming') body.innerHTML = list([...upcoming].sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)), 'Nothing scheduled. Add posts in ShortCast on your PC.', attention);
+    else body.innerHTML = list(posts.filter((p) => !(p.status === 'scheduled' && new Date(p.scheduledAt) > now)).sort((a, b) => postDate(b) - postDate(a)), 'Nothing posted in the last 45 days.');
+    S.first = false;
+  }
+
+  function calendar(posts) {
+    const m = S.month; const start = new Date(m); const dow = (start.getDay() + 6) % 7; start.setDate(1 - dow);
+    const cells = []; const today = new Date();
+    for (let i = 0; i < 42; i++) {
+      const day = new Date(start); day.setDate(start.getDate() + i);
+      const items = posts.filter((p) => sameDay(postDate(p), day)).sort((a, b) => postDate(a) - postDate(b));
+      const chips = items.slice(0, 3).map((p) => { const [c] = postState(p); return `<div class="chip" data-id="${p.id}"><span class="d" style="background:${c === 'ok' ? 'var(--ok)' : c === 'bad' ? 'var(--bad)' : c === 'wait' ? 'var(--warn)' : 'var(--a1)'}"></span>${p.thumb ? `<img src="${p.thumb}" alt="" />` : ''}<span>${fmtTime(postDate(p))}</span></div>`; }).join('');
+      cells.push(`<div class="day ${day.getMonth() !== m.getMonth() ? 'out' : ''} ${sameDay(day, today) ? 'today' : ''}" data-day="${day.toISOString()}"><span class="n">${day.getDate()}</span>${chips}${items.length > 3 ? `<span class="more">+${items.length - 3} more</span>` : ''}</div>`);
+    }
+    const names = []; for (let i = 0; i < 7; i++) { const x = new Date(2024, 0, 1 + i); names.push(x.toLocaleDateString([], { weekday: 'short' })); }
+    return `<div class="cal-head"><h2>${m.toLocaleDateString([], { month: 'long', year: 'numeric' })}</h2><span style="flex:1"></span><button class="today-btn" data-nav="0">Today</button><button class="nav" data-nav="-1">‹</button><button class="nav" data-nav="1">›</button></div>
+      <div class="grid">${names.map((n) => `<div class="dow">${n}</div>`).join('')}${cells.join('')}</div>
+      <div class="sec-t">Tip</div><div class="note">Tap a day to see its posts. This page updates by itself every 2 minutes.</div>`;
+  }
+
+  function list(items, emptyMsg, attention) {
+    let h = '';
+    if (attention && attention.length) h += `<div class="sec-t">Need a look</div><div class="list">${attention.map(row).join('')}</div><div class="sec-t">Coming up</div>`;
+    h += items.length ? `<div class="list">${items.map(row).join('')}</div>` : `<div class="empty">${emptyMsg}</div>`;
+    return h;
+  }
+  function row(p) {
+    const d = postDate(p); const [c, t] = postState(p);
+    return `<div class="row" data-id="${p.id}"><div class="th" style="background-image:url('${p.thumb || ''}')"></div><div class="mid"><div class="t">${esc(p.title || p.description || 'Untitled')}</div><div class="w">${rel(d)} · ${fmtTime(d)}</div><div class="plats">${p.platforms.map(pi).join('')}</div></div><span class="st ${c}">${t}</span></div>`;
+  }
+
+  function openPost(id) {
+    const p = (S.data.posts || []).find((x) => x.id === id); if (!p) return;
+    const d = postDate(p); const [c, t] = postState(p);
+    $('#sheet').innerHTML = `<div class="grab"></div>
+      <div class="hero"><div class="th" style="background-image:url('${p.thumb || ''}')"></div><div><span class="st ${c}">${t}</span><h3>${esc(p.title || p.description || 'Untitled')}</h3><div class="note">${rel(d)} at ${fmtTime(d)}</div></div></div>
+      ${p.error ? `<div class="err">${esc(p.error)}</div>` : ''}
+      <div class="sec-t">Platforms</div>
+      ${p.platforms.map((k) => { const r = (p.results || []).find((x) => x.platform === k) || {}; const [cc, tt] = platState(p, k);
+        return `<div class="plat-row">${pi(k)}<span class="nm">${NAMES[k]}</span><span class="st ${cc}">${tt}</span>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${/\/reels\/$/.test(r.url) ? 'Profile' : 'See post'} ↗</a>` : ''}</div>${r.error && !r.ok && !r.nativeFailed ? `<div class="err">${esc(r.error)}</div>` : ''}`; }).join('')}
+      ${p.description ? `<div class="sec-t">Description</div><div class="text">${esc(p.description)}</div>` : ''}
+      ${p.tags && p.tags.length ? `<div class="sec-t">Tags</div><div class="tags">${p.tags.map((x) => `<span class="tag">#${esc(x)}</span>`).join('')}</div>` : ''}
+      <div class="sec-t">Change it</div><div class="note">To edit, cancel or repost, use ShortCast on your PC.</div>`;
+    $('#sheet').scrollTop = 0; $('#sheet').classList.add('open'); $('#scrim').classList.add('open');
+  }
+  function openDay(iso) {
+    const day = new Date(iso); const items = (S.data.posts || []).filter((p) => sameDay(postDate(p), day)).sort((a, b) => postDate(a) - postDate(b));
+    if (items.length === 1) return openPost(items[0].id);
+    $('#sheet').innerHTML = `<div class="grab"></div><h3 style="margin:4px 0 12px">${rel(day)}</h3>${items.length ? `<div class="list">${items.map(row).join('')}</div>` : '<div class="empty">Nothing on this day.</div>'}`;
+    $('#sheet').classList.add('open'); $('#scrim').classList.add('open');
+  }
+  const close = () => { $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); };
+  $('#scrim').addEventListener('click', close);
+  let y0 = null; $('#sheet').addEventListener('touchstart', (e) => { y0 = $('#sheet').scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  $('#sheet').addEventListener('touchend', (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) close(); y0 = null; });
+
+  document.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-v]'); if (v) { S.view = v.dataset.v; render(); return; }
+    const n = e.target.closest('[data-nav]'); if (n) { const k = +n.dataset.nav; const t = new Date(); S.month = k === 0 ? new Date(t.getFullYear(), t.getMonth(), 1) : new Date(S.month.getFullYear(), S.month.getMonth() + k, 1); render(); return; }
+    const inSheet = e.target.closest('#sheet');
+    const r = e.target.closest('[data-id]'); if (r && (inSheet || !e.target.closest('.day'))) { openPost(r.dataset.id); return; }
+    const d = e.target.closest('[data-day]'); if (d) openDay(d.dataset.day);
+  });
+  let sx = null; document.addEventListener('touchstart', (e) => { sx = S.view === 'calendar' && !e.target.closest('#sheet') ? e.touches[0].clientX : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 80) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (dx < 0 ? 1 : -1), 1); render(); } sx = null; });
+
+  window.addEventListener('hashchange', () => location.reload());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, 120000);
+  try { const c = localStorage.getItem(KEY); if (c) { S.data = JSON.parse(c); render(); } } catch {}
+  load();
+})();
+</script>
+</body>
+</html>
